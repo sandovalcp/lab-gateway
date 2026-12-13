@@ -1,0 +1,98 @@
+# Políticas específicas do Envoy Gateway (v1.2+). Aplique uma por vez para estudar o efeito.
+# Rotas dedicadas para isolar políticas
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: api-limited, namespace: lab }
+spec:
+  parentRefs: [{ name: lab-gw }]
+  hostnames: ["lab.local"]
+  rules:
+    - matches: [{ path: { type: PathPrefix, value: /api/users } }]
+      backendRefs: [{ name: backend-v1, port: 8080 }]
+---
+# Rate limit local: 5 req/min por IP em /api/users -> 429
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata: { name: users-ratelimit, namespace: lab }
+spec:
+  targetRefs: [{ group: gateway.networking.k8s.io, kind: HTTPRoute, name: api-limited }]
+  rateLimit:
+    type: Local
+    local:
+      rules:
+        - clientSelectors: [{ sourceCIDR: { type: Distinct, value: 0.0.0.0/0 } }]
+          limit: { requests: 5, unit: Minute }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: api-resilience, namespace: lab }
+spec:
+  parentRefs: [{ name: lab-gw }]
+  hostnames: ["lab.local"]
+  rules:
+    - matches: [{ path: { type: PathPrefix, value: /api/flaky } }, { path: { type: PathPrefix, value: /api/cpu } }]
+      backendRefs: [{ name: backend-v1, port: 8080 }]
+---
+# Retries em 503, circuit breaker, health check passivo (outlier detection)
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata: { name: resilience, namespace: lab }
+spec:
+  targetRefs: [{ group: gateway.networking.k8s.io, kind: HTTPRoute, name: api-resilience }]
+  retry:
+    numRetries: 3
+    perRetry: { backOff: { baseInterval: 100ms, maxInterval: 1s }, timeout: 2s }
+    retryOn:
+      triggers: [connect-failure, retriable-status-codes]
+      httpStatusCodes: [503]
+  circuitBreaker:
+    maxConnections: 10
+    maxPendingRequests: 5
+    maxParallelRequests: 10
+  healthCheck:
+    passive:
+      consecutive5XxErrors: 5
+      interval: 5s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 50
+  loadBalancer: { type: LeastRequest }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: api-secure, namespace: lab }
+spec:
+  parentRefs: [{ name: lab-gw }]
+  hostnames: ["lab.local"]
+  rules:
+    - matches: [{ path: { type: PathPrefix, value: /api/secure } }]
+      backendRefs: [{ name: backend-v1, port: 8080 }]
+---
+# API key validada no gateway (header x-api-key) + CORS
+apiVersion: v1
+kind: Secret
+metadata: { name: gw-api-keys, namespace: lab }
+stringData:
+  client1: lab-secret
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata: { name: secure-apikey, namespace: lab }
+spec:
+  targetRefs: [{ group: gateway.networking.k8s.io, kind: HTTPRoute, name: api-secure }]
+  apiKeyAuth:
+    credentialRefs: [{ kind: Secret, name: gw-api-keys }]
+    extractFrom: [{ headers: [x-api-key] }]
+  cors:
+    allowOrigins: ["http://lab.local", "http://localhost:*"]
+    allowMethods: [GET, POST, OPTIONS]
+    allowHeaders: [x-api-key, content-type]
+    maxAge: 600s
+---
+# Ajustes do lado do cliente: X-Forwarded-For, timeout de conexão ociosa
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata: { name: client, namespace: lab }
+spec:
+  targetRefs: [{ group: gateway.networking.k8s.io, kind: Gateway, name: lab-gw }]
+  clientIPDetection: { xForwardedFor: { numTrustedHops: 1 } }
+  timeout: { http: { idleTimeout: 30s } }

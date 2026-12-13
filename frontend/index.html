@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gateway Lab</title>
+<style>
+body{font-family:ui-monospace,monospace;background:#0d1117;color:#c9d1d9;margin:0;padding:24px}
+h1{color:#58a6ff;margin:0 0 4px}button{background:#21262d;color:#c9d1d9;border:1px solid #30363d;padding:8px 10px;margin:4px;cursor:pointer;border-radius:6px}
+button:hover{border-color:#58a6ff}input,select{background:#161b22;color:#c9d1d9;border:1px solid #30363d;padding:8px;border-radius:6px}
+pre{background:#161b22;border:1px solid #30363d;padding:12px;border-radius:6px;white-space:pre-wrap;max-height:60vh;overflow:auto}
+.s2{color:#3fb950}.s4{color:#d29922}.s5{color:#f85149}
+</style></head><body>
+<h1>Gateway Lab</h1><p>Frontend servido pelo nginx. Todas as chamadas passam pelo gateway.</p>
+<div>
+<select id="m"><option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option></select>
+<input id="p" value="/api/info" size="40"> <input id="h" placeholder="x-api-key: lab-secret" size="28">
+<button onclick="go()">Enviar</button> <input id="n" type="number" value="1" style="width:60px"> vezes
+</div><div id="presets"></div>
+<p id="sum"></p><pre id="out"></pre>
+<script>
+const P=[["GET","/api/info"],["GET","/api/echo"],["POST","/api/echo"],["GET","/api/status/500"],["GET","/api/delay/3000"],["GET","/api/flaky?rate=0.5"],["GET","/api/secure"],["GET","/api/users"],["GET","/api/large?kb=500"],["GET","/api/cpu?ms=500"],["GET","/api/v2/info"]];
+presets.innerHTML=P.map(([a,b])=>`<button onclick="m.value='${a}';p.value='${b}'">${a} ${b}</button>`).join("");
+async function go(){const c={},hs=h.value.split(":");if(hs.length>1)c[hs[0].trim()]=hs.slice(1).join(":").trim();
+let s={},lines=[];for(let i=0;i<+n.value;i++){const t=performance.now();try{const r=await fetch(p.value,{method:m.value,headers:c,body:["POST","PUT"].includes(m.value)?'{"name":"teste"}':undefined});
+const b=await r.text();s[r.status]=(s[r.status]||0)+1;lines.unshift(`<span class="s${String(r.status)[0]}">${r.status}</span> ${Math.round(performance.now()-t)}ms v=${r.headers.get("x-backend-version")} pod=${r.headers.get("x-backend-pod")}\n${b.slice(0,800)}`)}catch(e){s.erro=(s.erro||0)+1;lines.unshift("ERRO "+e)}
+sum.textContent="Resumo: "+JSON.stringify(s);out.innerHTML=lines.slice(0,20).join("\n\n")}}
+</script></body></html>
