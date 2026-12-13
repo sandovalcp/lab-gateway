@@ -17,7 +17,7 @@ spec:
         - { maxSkew: 1, topologyKey: kubernetes.io/hostname, whenUnsatisfiable: ScheduleAnyway, labelSelector: { matchLabels: { app: backend } } }
       containers:
         - name: backend
-          image: ghcr.io/sandovalcp/gateway-lab-backend:1.0.0
+          image: ghcr.io/sandovalcp/lab-backend:v1
           imagePullPolicy: IfNotPresent
           ports: [{ containerPort: 8080, name: http }]
           env:
@@ -42,7 +42,7 @@ spec:
     spec:
       containers:
         - name: backend
-          image: ghcr.io/sandovalcp/gateway-lab-backend:1.0.0
+          image: ghcr.io/sandovalcp/lab-backend:v1
           imagePullPolicy: IfNotPresent
           ports: [{ containerPort: 8080, name: http }]
           env:
@@ -63,7 +63,7 @@ spec:
     spec:
       containers:
         - name: nginx
-          image: ghcr.io/sandovalcp/gateway-lab-frontend:1.0.0
+          image: ghcr.io/sandovalcp/lab-frontend:v1
           imagePullPolicy: IfNotPresent
           ports: [{ containerPort: 80, name: http }]
 ---
