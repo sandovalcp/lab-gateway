@@ -83,7 +83,7 @@ spec:
     credentialRefs: [{ kind: Secret, name: gw-api-keys }]
     extractFrom: [{ headers: [x-api-key] }]
   cors:
-    allowOrigins: ["http://lab.local", "http://localhost:*"]
+    allowOrigins: ["http://lab.local", "http://localhost:8080"]
     allowMethods: [GET, POST, OPTIONS]
     allowHeaders: [x-api-key, content-type]
     maxAge: 600s
