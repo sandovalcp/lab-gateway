@@ -4,7 +4,7 @@ kind: HTTPRoute
 metadata: { name: frontend, namespace: lab-gateway }
 spec:
   parentRefs: [{ name: lab-gw }]
-  hostnames: ["lab.local"]
+  hostnames: ["casacluster1.com.br"]
   rules:
     - matches: [{ path: { type: PathPrefix, value: / } }]
       backendRefs: [{ name: frontend, port: 80 }]
@@ -15,7 +15,7 @@ kind: HTTPRoute
 metadata: { name: api, namespace: lab-gateway }
 spec:
   parentRefs: [{ name: lab-gw }]
-  hostnames: ["lab.local"]
+  hostnames: ["casacluster1.com.br"]
   rules:
     # 1) header x-canary: true -> sempre v2
     - matches: [{ path: { type: PathPrefix, value: /api }, headers: [{ name: x-canary, value: "true" }] }]
@@ -47,7 +47,7 @@ kind: HTTPRoute
 metadata: { name: redirect, namespace: lab-gateway }
 spec:
   parentRefs: [{ name: lab-gw }]
-  hostnames: ["lab.local"]
+  hostnames: ["casacluster1.com.br"]
   rules:
     - matches: [{ path: { type: PathPrefix, value: /old } }]
       filters:

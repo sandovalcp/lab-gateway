@@ -5,7 +5,7 @@ kind: HTTPRoute
 metadata: { name: api-limited, namespace: lab-gateway }
 spec:
   parentRefs: [{ name: lab-gw }]
-  hostnames: ["lab.local"]
+  hostnames: ["casacluster1.com.br"]
   rules:
     - matches: [{ path: { type: PathPrefix, value: /api/users } }]
       backendRefs: [{ name: backend-v1, port: 8080 }]
@@ -28,7 +28,7 @@ kind: HTTPRoute
 metadata: { name: api-resilience, namespace: lab-gateway }
 spec:
   parentRefs: [{ name: lab-gw }]
-  hostnames: ["lab.local"]
+  hostnames: ["casacluster1.com.br"]
   rules:
     - matches: [{ path: { type: PathPrefix, value: /api/flaky } }, { path: { type: PathPrefix, value: /api/cpu } }]
       backendRefs: [{ name: backend-v1, port: 8080 }]
@@ -62,7 +62,7 @@ kind: HTTPRoute
 metadata: { name: api-secure, namespace: lab-gateway }
 spec:
   parentRefs: [{ name: lab-gw }]
-  hostnames: ["lab.local"]
+  hostnames: ["casacluster1.com.br"]
   rules:
     - matches: [{ path: { type: PathPrefix, value: /api/secure } }]
       backendRefs: [{ name: backend-v1, port: 8080 }]
@@ -83,7 +83,7 @@ spec:
     credentialRefs: [{ kind: Secret, name: gw-api-keys }]
     extractFrom: [{ headers: [x-api-key] }]
   cors:
-    allowOrigins: ["http://lab.local", "http://localhost:8080"]
+    allowOrigins: ["http://casacluster1.com.br", "http://localhost:8080"]
     allowMethods: [GET, POST, OPTIONS]
     allowHeaders: [x-api-key, content-type]
     maxAge: 600s
