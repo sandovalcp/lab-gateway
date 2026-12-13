@@ -2,7 +2,7 @@
 # 1) Nega tudo de entrada no namespace lab
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
-metadata: { name: default-deny-ingress, namespace: lab }
+metadata: { name: default-deny-ingress, namespace: lab-gateway }
 spec:
   podSelector: {}
   policyTypes: [Ingress]
@@ -10,7 +10,7 @@ spec:
 # 2) Backend só aceita tráfego do Envoy (namespace envoy-gateway-system)
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
-metadata: { name: backend-from-envoy, namespace: lab }
+metadata: { name: backend-from-envoy, namespace: lab-gateway }
 spec:
   podSelector: { matchLabels: { tier: api } }
   policyTypes: [Ingress]
@@ -22,7 +22,7 @@ spec:
 # 3) Frontend só aceita tráfego do Envoy
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
-metadata: { name: frontend-from-envoy, namespace: lab }
+metadata: { name: frontend-from-envoy, namespace: lab-gateway }
 spec:
   podSelector: { matchLabels: { tier: web } }
   policyTypes: [Ingress]

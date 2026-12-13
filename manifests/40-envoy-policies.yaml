@@ -2,7 +2,7 @@
 # Rotas dedicadas para isolar políticas
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
-metadata: { name: api-limited, namespace: lab }
+metadata: { name: api-limited, namespace: lab-gateway }
 spec:
   parentRefs: [{ name: lab-gw }]
   hostnames: ["lab.local"]
@@ -13,7 +13,7 @@ spec:
 # Rate limit local: 5 req/min por IP em /api/users -> 429
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: BackendTrafficPolicy
-metadata: { name: users-ratelimit, namespace: lab }
+metadata: { name: users-ratelimit, namespace: lab-gateway }
 spec:
   targetRefs: [{ group: gateway.networking.k8s.io, kind: HTTPRoute, name: api-limited }]
   rateLimit:
@@ -25,7 +25,7 @@ spec:
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
-metadata: { name: api-resilience, namespace: lab }
+metadata: { name: api-resilience, namespace: lab-gateway }
 spec:
   parentRefs: [{ name: lab-gw }]
   hostnames: ["lab.local"]
@@ -36,7 +36,7 @@ spec:
 # Retries em 503, circuit breaker, health check passivo (outlier detection)
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: BackendTrafficPolicy
-metadata: { name: resilience, namespace: lab }
+metadata: { name: resilience, namespace: lab-gateway }
 spec:
   targetRefs: [{ group: gateway.networking.k8s.io, kind: HTTPRoute, name: api-resilience }]
   retry:
@@ -59,7 +59,7 @@ spec:
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
-metadata: { name: api-secure, namespace: lab }
+metadata: { name: api-secure, namespace: lab-gateway }
 spec:
   parentRefs: [{ name: lab-gw }]
   hostnames: ["lab.local"]
@@ -70,13 +70,13 @@ spec:
 # API key validada no gateway (header x-api-key) + CORS
 apiVersion: v1
 kind: Secret
-metadata: { name: gw-api-keys, namespace: lab }
+metadata: { name: gw-api-keys, namespace: lab-gateway }
 stringData:
   client1: lab-secret
 ---
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
-metadata: { name: secure-apikey, namespace: lab }
+metadata: { name: secure-apikey, namespace: lab-gateway }
 spec:
   targetRefs: [{ group: gateway.networking.k8s.io, kind: HTTPRoute, name: api-secure }]
   apiKeyAuth:
@@ -91,7 +91,7 @@ spec:
 # Ajustes do lado do cliente: X-Forwarded-For, timeout de conexão ociosa
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: ClientTrafficPolicy
-metadata: { name: client, namespace: lab }
+metadata: { name: client, namespace: lab-gateway }
 spec:
   targetRefs: [{ group: gateway.networking.k8s.io, kind: Gateway, name: lab-gw }]
   clientIPDetection: { xForwardedFor: { numTrustedHops: 1 } }

@@ -1,12 +1,12 @@
 # backend v1 (3 réplicas espalhadas nos nodes), backend v2 (canário) e frontend
 apiVersion: v1
 kind: Secret
-metadata: { name: backend-key, namespace: lab }
+metadata: { name: backend-key, namespace: lab-gateway }
 stringData: { API_KEY: lab-secret }
 ---
 apiVersion: apps/v1
 kind: Deployment
-metadata: { name: backend-v1, namespace: lab }
+metadata: { name: backend-v1, namespace: lab-gateway }
 spec:
   replicas: 3
   selector: { matchLabels: { app: backend, version: v1 } }
@@ -33,7 +33,7 @@ spec:
 ---
 apiVersion: apps/v1
 kind: Deployment
-metadata: { name: backend-v2, namespace: lab }
+metadata: { name: backend-v2, namespace: lab-gateway }
 spec:
   replicas: 1
   selector: { matchLabels: { app: backend, version: v2 } }
@@ -54,7 +54,7 @@ spec:
 ---
 apiVersion: apps/v1
 kind: Deployment
-metadata: { name: frontend, namespace: lab }
+metadata: { name: frontend, namespace: lab-gateway }
 spec:
   replicas: 2
   selector: { matchLabels: { app: frontend } }
@@ -69,20 +69,20 @@ spec:
 ---
 apiVersion: v1
 kind: Service
-metadata: { name: backend-v1, namespace: lab }
+metadata: { name: backend-v1, namespace: lab-gateway }
 spec: { selector: { app: backend, version: v1 }, ports: [{ port: 8080, targetPort: http, name: http }] }
 ---
 apiVersion: v1
 kind: Service
-metadata: { name: backend-v2, namespace: lab }
+metadata: { name: backend-v2, namespace: lab-gateway }
 spec: { selector: { app: backend, version: v2 }, ports: [{ port: 8080, targetPort: http, name: http }] }
 ---
 apiVersion: v1
 kind: Service
-metadata: { name: backend, namespace: lab }
+metadata: { name: backend, namespace: lab-gateway }
 spec: { selector: { app: backend }, ports: [{ port: 8080, targetPort: http, name: http }] }
 ---
 apiVersion: v1
 kind: Service
-metadata: { name: frontend, namespace: lab }
+metadata: { name: frontend, namespace: lab-gateway }
 spec: { selector: { app: frontend }, ports: [{ port: 80, targetPort: http, name: http }] }
